@@ -21,6 +21,7 @@
         {% if app.user %}
             <span>
                 Connecté : {{ app.user.pseudo }}
+                <a href="{{ path('app_account') }}" style="margin-left: 10px;">Mon compte</a>
                 <a href="{{ path('app_logout') }}" style="margin-left: 10px;">Déconnexion</a>
             </span>
         {% else %}

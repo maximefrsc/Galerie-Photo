@@ -9,8 +9,10 @@ use Doctrine\Persistence\ObjectManager;
 use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
 
 /**
- * Données de test : 3 utilisateurs avec des photos publiées
- * et 1 utilisateur sans photo publiée (il n'apparaîtra pas dans la liste).
+ * Données de test : 4 utilisateurs.
+ * - alice a 14 photos (pour tester le défilement horizontal du damier), 3 sont publiées
+ * - bob et chloe ont 3 photos publiées
+ * - david a 3 photos non publiées
  * Mot de passe de tous les comptes : "password"
  */
 class AppFixtures extends Fixture
@@ -23,6 +25,7 @@ class AppFixtures extends Fixture
     {
         $pseudos = ['alice', 'bob', 'chloe', 'david'];
         $photoNumber = 1;
+        $folder = __DIR__ . '/../../public/uploads/photos/';
 
         foreach ($pseudos as $pseudo) {
             $user = new User();
@@ -32,13 +35,23 @@ class AppFixtures extends Fixture
             $user->setPassword($this->hasher->hashPassword($user, 'password'));
             $manager->persist($user);
 
-            // david a une photo NON publiée (position vide)
-            for ($i = 1; $i <= 3; $i++) {
+            $count = ($pseudo === 'alice') ? 14 : 3;
+
+            for ($i = 1; $i <= $count; $i++) {
+                // On réutilise les 12 images de remplacement
+                $filename = 'photo' . (($photoNumber - 1) % 12 + 1) . '.svg';
+
+                // Publiée seulement si l'un des 3 premiers numéros (et pas pour david)
+                $position = ($pseudo === 'david' || $i > 3) ? null : $i;
+
                 $photo = new Photo();
-                $photo->setFilename('photo' . $photoNumber . '.svg');
-                $photo->setPosition($pseudo === 'david' ? null : $i);
+                $photo->setFilename($filename);
+                $photo->setPosition($position);
+                $photo->setSize(filesize($folder . $filename));
+                $photo->setCreatedAt(new \DateTimeImmutable('-' . $photoNumber . ' hours'));
                 $photo->setUser($user);
                 $manager->persist($photo);
+
                 $photoNumber++;
             }
         }

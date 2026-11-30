@@ -26,6 +26,14 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column]
     private ?int $age = null;
 
+    /** Nombre d'échecs de connexion d'affilée */
+    #[ORM\Column]
+    private int $failedAttempts = 0;
+
+    /** true = compte bloqué après 3 échecs */
+    #[ORM\Column]
+    private bool $blocked = false;
+
     #[ORM\Column]
     private ?string $password = null;
 
@@ -76,6 +84,28 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function setAge(int $age): static
     {
         $this->age = $age;
+        return $this;
+    }
+
+    public function getFailedAttempts(): int
+    {
+        return $this->failedAttempts;
+    }
+
+    public function setFailedAttempts(int $failedAttempts): static
+    {
+        $this->failedAttempts = $failedAttempts;
+        return $this;
+    }
+
+    public function isBlocked(): bool
+    {
+        return $this->blocked;
+    }
+
+    public function setBlocked(bool $blocked): static
+    {
+        $this->blocked = $blocked;
         return $this;
     }
 

@@ -1,0 +1,74 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Mon compte - Galerie photo{% endblock %}
+
+{% block body %}
+<style>
+    /* Damier : 3 lignes, 4 colonnes visibles. Les photos suivantes sont accessibles avec le scroll horizontal. */
+    .damier {
+        display: grid;
+        grid-template-rows: repeat(3, 260px);
+        grid-auto-flow: column;                          /* on remplit colonne par colonne */
+        grid-auto-columns: calc((100% - 30px) / 4);      /* 4 colonnes visibles (3 espaces de 10px) */
+        gap: 10px;
+        overflow-x: auto;                                /* scroll horizontal */
+    }
+    .case { border: 1px solid #ccc; padding: 6px; font-size: 13px; }
+    .case img { width: 100%; height: 130px; object-fit: cover; display: block; }
+    .case p { margin: 4px 0; }
+</style>
+
+<main style="padding: 20px;">
+    <h2>Mon compte : {{ app.user.pseudo }}</h2>
+
+    {# Bouton qui ouvre la boîte de dialogue d'ajout #}
+    <p><button type="button" id="open-add">Ajouter une photo</button></p>
+
+    <dialog id="add-dialog" style="padding: 20px; width: 340px;">
+        <h3 style="margin-top: 0;">Ajouter une photo</h3>
+        <p>Le formulaire d'ajout sera réalisé à l'exercice 2.4.</p>
+        <button type="button" id="close-add">Fermer</button>
+    </dialog>
+
+    {% if photos|length == 0 %}
+        <p>Vous n'avez pas encore de photo.</p>
+    {% else %}
+        <div class="damier">
+            {% for photo in photos %}
+                <div class="case">
+                    <img src="{{ asset('uploads/photos/' ~ photo.filename) }}" alt="Photo">
+
+                    <p>Ajoutée le {{ photo.createdAt|date('d/m/Y à H:i') }}</p>
+                    <p>
+                        Taille :
+                        {% if photo.size >= 1048576 %}
+                            {{ (photo.size / 1048576)|round(1) }} Mo
+                        {% else %}
+                            {{ (photo.size / 1024)|round(1) }} Ko
+                        {% endif %}
+                    </p>
+
+                    <p>
+                        {# Case 1 : numéro d'ordre dans la galerie publique (vide = non publiée) #}
+                        N° d'ordre :
+                        <input type="text" value="{{ photo.position }}" size="3" readonly>
+
+                        {# Case 2 : bouton de suppression #}
+                        <button type="button">Supprimer</button>
+                    </p>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+</main>
+
+<script>
+    var dialog = document.getElementById('add-dialog');
+    document.getElementById('open-add').addEventListener('click', function () {
+        dialog.showModal();
+    });
+    document.getElementById('close-add').addEventListener('click', function () {
+        dialog.close();
+    });
+</script>
+{% endblock %}

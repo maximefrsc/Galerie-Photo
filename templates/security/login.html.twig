@@ -6,11 +6,18 @@
 <main style="padding: 20px;">
     <h2>Connexion</h2>
 
-    {# Message d'erreur si l'e-mail ou le mot de passe est incorrect #}
-    {% if error %}
+    {# Messages sur le nombre de tentatives restantes ou sur le blocage du compte #}
+    {% set warnings = app.flashes('warning') %}
+    {% for warning in warnings %}
+        <p class="erreur">{{ warning }}</p>
+    {% endfor %}
+
+    {# Erreur générale (e-mail inconnu par exemple) #}
+    {% if error and warnings is empty %}
         <p class="erreur">E-mail ou mot de passe incorrect.</p>
     {% endif %}
 
+    <p>Utilisez le formulaire en haut à droite pour vous connecter.</p>
     <p><a href="{{ path('app_home') }}">Retour à l'accueil</a></p>
 </main>
 {% endblock %}

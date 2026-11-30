@@ -17,13 +17,14 @@ security:
         main:
             lazy: true
             provider: app_user_provider
+            user_checker: App\Security\UserChecker   # refuse les comptes bloqués
             form_login:
                 login_path: app_login      # page affichée en cas d'erreur
                 check_path: app_login      # URL où le formulaire est envoyé (POST)
                 username_parameter: _username   # nom du champ e-mail
                 password_parameter: _password   # nom du champ mot de passe
                 enable_csrf: true          # protection contre les faux formulaires
-                default_target_path: app_home
+                default_target_path: app_account   # après connexion : on va sur son compte
             logout:
                 path: app_logout
                 target: app_home
