@@ -1,1 +1,1 @@
-symfony server:start
+php -d upload_max_filesize=6M -d post_max_size=8M -S localhost:8000 -t public

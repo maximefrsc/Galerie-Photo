@@ -26,8 +26,24 @@
 
     <dialog id="add-dialog" style="padding: 20px; width: 340px;">
         <h3 style="margin-top: 0;">Ajouter une photo</h3>
-        <p>Le formulaire d'ajout sera réalisé à l'exercice 2.4.</p>
-        <button type="button" id="close-add">Fermer</button>
+
+        {# Message d'erreur si la photo est refusée par le serveur #}
+        {% if upload_error %}
+            <p class="erreur">{{ upload_error }}</p>
+        {% endif %}
+
+        <form method="post" action="{{ path('app_photo_add') }}" enctype="multipart/form-data">
+            <input type="hidden" name="_token" value="{{ csrf_token('add_photo') }}">
+
+            <p>
+                <label>Photo (JPEG ou PNG, 5 Mo maximum)<br>
+                    <input type="file" name="photo" accept="image/jpeg,image/png">
+                </label>
+            </p>
+
+            <button type="submit">Valider</button>
+            <button type="button" id="close-add">Annuler</button>
+        </form>
     </dialog>
 
     {% if photos|length == 0 %}
@@ -70,5 +86,10 @@
     document.getElementById('close-add').addEventListener('click', function () {
         dialog.close();
     });
+
+    {# En cas d'erreur, on rouvre la boîte de dialogue pour afficher le message #}
+    {% if upload_error %}
+        dialog.showModal();
+    {% endif %}
 </script>
 {% endblock %}
