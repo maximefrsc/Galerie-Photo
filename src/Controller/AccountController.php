@@ -91,9 +91,70 @@ class AccountController extends AbstractController
     }
 
     /**
-     * Affiche la page "Mon compte" (utilisé par index() et par add() en cas d'erreur).
+     * Publie une photo en lui donnant un numéro d'ordre.
+     * Numéro vide = la photo n'est pas publiée dans la galerie publique.
      */
-    private function showAccount(PhotoRepository $photoRepository, ?string $uploadError = null): Response
+    #[Route('/mon-compte/photo/{id}/ordre', name: 'app_photo_order', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[IsGranted('ROLE_USER')]
+    public function setOrder(
+        int $id,
+        Request $request,
+        PhotoRepository $photoRepository,
+        EntityManagerInterface $entityManager
+    ): Response {
+        $photo = $photoRepository->find($id);
+
+        // La photo doit exister et appartenir à l'utilisateur connecté
+        if ($photo === null || $photo->getUser() !== $this->getUser()) {
+            throw $this->createNotFoundException('Photo introuvable.');
+        }
+
+        $value = trim((string) $request->request->get('position'));
+        $position = null;
+        $error = null;
+
+        if (!$this->isCsrfTokenValid('publish_' . $id, (string) $request->request->get('_token'))) {
+            $error = 'Le formulaire a expiré, veuillez réessayer.';
+        } elseif ($value !== '') {
+            if (!ctype_digit($value) || (int) $value < 1 || (int) $value > 999) {
+                $error = "Le numéro d'ordre doit être un nombre entier entre 1 et 999.";
+            } else {
+                $position = (int) $value;
+
+                // Un même numéro ne peut pas être donné à deux photos de la même personne
+                $other = $photoRepository->findOneBy(['user' => $this->getUser(), 'position' => $position]);
+                if ($other !== null && $other->getId() !== $photo->getId()) {
+                    $error = 'Le numéro ' . $position . ' est déjà utilisé par une autre de vos photos.';
+                }
+            }
+        }
+
+        // Erreur : on réaffiche la page avec le message
+        if ($error !== null) {
+            return $this->showAccount($photoRepository, null, [
+                'id' => $id,
+                'message' => $error,
+                'value' => $value,
+            ]);
+        }
+
+        // Tout est bon : on enregistre le numéro (ou null si la case est vide)
+        $photo->setPosition($position);
+        $entityManager->flush();
+
+        if ($position === null) {
+            $this->addFlash('success', "La photo n'est plus publiée dans votre galerie.");
+        } else {
+            $this->addFlash('success', 'La photo est publiée avec le numéro ' . $position . '.');
+        }
+
+        return $this->redirectToRoute('app_account');
+    }
+
+    /**
+     * Affiche la page "Mon compte" (utilisé par index(), add() et setOrder() en cas d'erreur).
+     */
+    private function showAccount(PhotoRepository $photoRepository, ?string $uploadError = null, ?array $orderError = null): Response
     {
         // Les photos de l'utilisateur, de la plus ancienne à la plus récente
         $photos = $photoRepository->findBy(
@@ -104,6 +165,7 @@ class AccountController extends AbstractController
         return $this->render('account/index.html.twig', [
             'photos' => $photos,
             'upload_error' => $uploadError,
+            'order_error' => $orderError,
         ]);
     }
 }

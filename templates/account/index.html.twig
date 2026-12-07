@@ -24,6 +24,16 @@
     {# Bouton qui ouvre la boîte de dialogue d'ajout #}
     <p><button type="button" id="open-add">Ajouter une photo</button></p>
 
+    <p style="font-size: 13px; color: #555;">
+        Pour publier une photo dans votre galerie publique, indiquez un numéro d'ordre puis cliquez sur OK.
+        Case vide = photo non publiée.
+    </p>
+
+    {# Erreur sur un numéro d'ordre #}
+    {% if order_error %}
+        <p class="erreur">{{ order_error.message }}</p>
+    {% endif %}
+
     <dialog id="add-dialog" style="padding: 20px; width: 340px;">
         <h3 style="margin-top: 0;">Ajouter une photo</h3>
 
@@ -64,14 +74,23 @@
                         {% endif %}
                     </p>
 
-                    <p>
+                    {# Y a-t-il une erreur sur le numéro d'ordre de cette photo ? #}
+                    {% set hasError = order_error and order_error.id == photo.id %}
+
+                    <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
                         {# Case 1 : numéro d'ordre dans la galerie publique (vide = non publiée) #}
-                        N° d'ordre :
-                        <input type="text" value="{{ photo.position }}" size="3" readonly>
+                        <form method="post" action="{{ path('app_photo_order', {id: photo.id}) }}" style="margin: 0;">
+                            <input type="hidden" name="_token" value="{{ csrf_token('publish_' ~ photo.id) }}">
+                            N° d'ordre :
+                            <input type="text" name="position" size="3"
+                                   value="{{ hasError ? order_error.value : photo.position }}"
+                                   {% if hasError %}style="border: 2px solid #c00;"{% endif %}>
+                            <button type="submit">OK</button>
+                        </form>
 
                         {# Case 2 : bouton de suppression #}
                         <button type="button">Supprimer</button>
-                    </p>
+                    </div>
                 </div>
             {% endfor %}
         </div>
