@@ -89,7 +89,12 @@
                         </form>
 
                         {# Case 2 : bouton de suppression #}
-                        <button type="button">Supprimer</button>
+                        {# Le navigateur demande une confirmation avant d'envoyer le formulaire #}
+                        <form method="post" action="{{ path('app_photo_delete', {id: photo.id}) }}" style="margin: 0;"
+                              onsubmit="return confirm('Voulez-vous vraiment supprimer cette photo ?');">
+                            <input type="hidden" name="_token" value="{{ csrf_token('delete_photo_' ~ photo.id) }}">
+                            <button type="submit">Supprimer</button>
+                        </form>
                     </div>
                 </div>
             {% endfor %}

@@ -152,6 +152,48 @@ class AccountController extends AbstractController
     }
 
     /**
+     * Supprime une photo (la confirmation est demandée dans le navigateur avant l'envoi).
+     */
+    #[Route('/mon-compte/photo/{id}/supprimer', name: 'app_photo_delete', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[IsGranted('ROLE_USER')]
+    public function delete(
+        int $id,
+        Request $request,
+        PhotoRepository $photoRepository,
+        EntityManagerInterface $entityManager
+    ): Response {
+        $photo = $photoRepository->find($id);
+
+        // La photo doit exister et appartenir à l'utilisateur connecté
+        if ($photo === null || $photo->getUser() !== $this->getUser()) {
+            throw $this->createNotFoundException('Photo introuvable.');
+        }
+
+        if (!$this->isCsrfTokenValid('delete_photo_' . $id, (string) $request->request->get('_token'))) {
+            $this->addFlash('success', 'Le formulaire a expiré, la photo n\'a pas été supprimée.');
+            return $this->redirectToRoute('app_account');
+        }
+
+        // On regarde si une autre photo utilise le même fichier (cas des données de test)
+        $filename = $photo->getFilename();
+        $fileUsedElsewhere = $photoRepository->count(['filename' => $filename]) > 1;
+
+        // 1. On supprime la photo de la base de données
+        $entityManager->remove($photo);
+        $entityManager->flush();
+
+        // 2. On supprime le fichier du disque (sauf s'il sert encore à une autre photo)
+        $path = $this->getParameter('kernel.project_dir') . '/public/uploads/photos/' . $filename;
+        if (!$fileUsedElsewhere && is_file($path)) {
+            unlink($path);
+        }
+
+        $this->addFlash('success', 'La photo a été supprimée.');
+
+        return $this->redirectToRoute('app_account');
+    }
+
+    /**
      * Affiche la page "Mon compte" (utilisé par index(), add() et setOrder() en cas d'erreur).
      */
     private function showAccount(PhotoRepository $photoRepository, ?string $uploadError = null, ?array $orderError = null): Response
